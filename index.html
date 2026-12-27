@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Challenge 365</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Challenge 365">
+<meta name="theme-color" content="#0d1117">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<style>
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: #0d1117; color: #e6edf3;
+  font: 16px -apple-system, system-ui, "Helvetica Neue", Arial, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+}
+main { max-width: 560px; margin: 0 auto; padding: 20px 16px 40px; }
+h1 { font-size: 26px; margin: 4px 0 2px; }
+h2 { font-size: 17px; margin: 0 0 6px; }
+.status { margin: 0; font-weight: 600; }
+.hint, .muted { color: #8b949e; }
+.small { font-size: 13px; }
+.card { background: #161b22; border-radius: 18px; padding: 14px 16px; margin-top: 14px; }
+summary { list-style: none; cursor: pointer; }
+summary::-webkit-details-marker { display: none; }
+.ov-title { font-size: 20px; font-weight: 700; }
+.bar { height: 10px; background: #2d333b; border-radius: 6px; overflow: hidden; margin-top: 10px; }
+.fill { height: 100%; width: 0; background: #39d353; border-radius: 6px; }
+.ex { margin-top: 14px; }
+.ex-head { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+.row { display: flex; align-items: center; gap: 12px; padding: 10px 0; font-size: 17px; border-top: 1px solid #21262d; }
+.row:first-child { border-top: 0; }
+.row input { width: 22px; height: 22px; margin: 0; accent-color: #39d353; }
+.row.dis { opacity: .5; }
+.heat + .heat { margin-top: 16px; }
+.heat-title { font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+.scroll { overflow-x: auto; overflow-y: hidden; padding-bottom: 4px; }
+.months { position: relative; height: 16px; font-size: 11px; color: #8b949e; }
+.months span { position: absolute; top: 0; white-space: nowrap; }
+.grid { display: grid; grid-template-rows: repeat(7, 12px); grid-auto-flow: column; grid-auto-columns: 12px; gap: 3px; }
+.cell { width: 12px; height: 12px; border-radius: 3px; cursor: pointer; }
+.cell.empty { background: #2d333b; }
+.cell.done { background: #39d353; }
+.cell.fut { background: #1c222a; cursor: default; }
+.cell.out { visibility: hidden; }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+button {
+  font: inherit; font-size: 15px; color: #e6edf3; background: #21262d;
+  border: 1px solid #30363d; border-radius: 12px; padding: 10px 14px; cursor: pointer;
+}
+button.primary { background: #39d353; color: #0d1117; border-color: #39d353; font-weight: 700; }
+.field { display: block; margin-top: 12px; font-size: 14px; color: #8b949e; }
+.field input {
+  display: block; width: 100%; margin-top: 6px; font: inherit; font-size: 16px;
+  color: #e6edf3; background: #0d1117; border: 1px solid #30363d; border-radius: 10px; padding: 10px 12px;
+}
+.locked .lockable { opacity: .4; pointer-events: none; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Challenge 365</h1>
+    <p id="status" class="status"></p>
+    <p class="hint">Start: 01.01.2027 · Davor ist alles gesperrt</p>
+  </header>
+
+  <details id="overview" class="card lockable">
+    <summary>
+      <div id="overviewTitle" class="ov-title">Gesamt: 0,0 %</div>
+      <div id="overviewSub" class="muted small">0 vollständige Tage · zum Aufklappen tippen</div>
+      <div class="bar"><div id="overviewBar" class="fill"></div></div>
+    </summary>
+    <div id="exRows"></div>
+  </details>
+
+  <section id="todayCard" class="card lockable">
+    <h2>Heute abhaken</h2>
+    <p id="todayDay" class="muted small"></p>
+    <div id="todayRows"></div>
+  </section>
+
+  <section id="heatCard" class="card lockable">
+    <h2>Verlauf</h2>
+    <p class="muted small">Tippe auf einen Tag, um ihn abzuhaken. Vergangene Tage bis heute kannst du nachtragen.</p>
+    <div class="heat">
+      <div class="heat-title">Liegestütze</div>
+      <div class="scroll"><div id="months0" class="months"></div><div id="grid0" class="grid"></div></div>
+    </div>
+    <div class="heat">
+      <div class="heat-title">Situps</div>
+      <div class="scroll"><div id="months1" class="months"></div><div id="grid1" class="grid"></div></div>
+    </div>
+    <div class="heat">
+      <div class="heat-title">Kniebeugen</div>
+      <div class="scroll"><div id="months2" class="months"></div><div id="grid2" class="grid"></div></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Auswertung</h2>
+    <label class="field">Name
+      <input id="name" type="text" maxlength="40" placeholder="Dein Name">
+    </label>
+    <div class="btns">
+      <button id="btnCsv" class="primary">CSV exportieren</button>
+      <button id="btnBackup">Backup speichern</button>
+      <button id="btnImport">Backup laden</button>
+    </div>
+    <input id="importFile" type="file" accept="application/json,.json" hidden>
+    <p class="muted small">Das Backup ist eine JSON-Datei mit allen Daten. Speichere sie ab und nutze sie, falls Safari die Daten jemals löscht.</p>
+  </section>
+</main>
+
+<script>
+// ===== LOGIC START =====
+const START = new Date(2027, 0, 1);      // Start der Challenge (lokale Zeit)
+const DAYS = 365;
+const EXERCISES = ["Liegestütze", "Situps", "Kniebeugen"];
+const REPS_PER_EXERCISE = DAYS * (DAYS + 1) / 2;     // 66.795
+const REPS_TOTAL = REPS_PER_EXERCISE * EXERCISES.length;
+const STORAGE_KEY = "challenge365-web-v1";
+const DAY_MS = 86400000;
+
+function pad(n) { return String(n).padStart(2, "0"); }
+function startOfDay(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+function addDays(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
+function utcDay(d) { return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY_MS; }
+function ymd(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+function parseYmd(s) { const p = s.split("-").map(Number); return new Date(p[0], p[1] - 1, p[2]); }
+function fmtDate(d) { return pad(d.getDate()) + "." + pad(d.getMonth() + 1) + "." + d.getFullYear(); }
+function fmtPct(x) { return x.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " %"; }
+function fmtNum(n) { return n.toLocaleString("de-DE"); }
+const END = addDays(START, DAYS - 1);
+
+function dayNumber(d) { return utcDay(d) - utcDay(START) + 1; }
+function isLocked(t) { return t < START; }
+// Editierbar: Challenge-Tag 1..365 und nicht in der Zukunft
+function isEditable(d, t) { const n = dayNumber(d); return n >= 1 && n <= DAYS && d <= t; }
+
+function loadState() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (s && s.done && typeof s.done === "object") {
+      return { name: typeof s.name === "string" ? s.name : "", done: s.done };
+    }
+  } catch (e) { /* ungültige Daten: leer starten */ }
+  return { name: "", done: {} };
+}
+let state = loadState();
+function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+function isDone(d, i) { return !!state.done[ymd(d) + "|" + i]; }
+function setDone(d, i, v, t) {
+  if (!isEditable(d, t || startOfDay(new Date()))) return false;
+  const k = ymd(d) + "|" + i;
+  if (v) state.done[k] = true; else delete state.done[k];
+  saveState();
+  return true;
+}
+
+// Gesamtanteil nach Wiederholungen: Tag n zählt n Wiederholungen je erledigter Übung
+function stats(t) {
+  const reps = EXERCISES.map(() => 0);
+  let full = 0;
+  for (let n = 1; n <= DAYS; n++) {
+    const d = addDays(START, n - 1);
+    if (d > t) break;
+    let all = true;
+    for (let i = 0; i < EXERCISES.length; i++) {
+      if (isDone(d, i)) reps[i] += n; else all = false;
+    }
+    if (all) full++;
+  }
+  const total = reps.reduce((a, b) => a + b, 0);
+  return {
+    reps, total, full,
+    pct: total / REPS_TOTAL * 100,
+    pctEx: reps.map(r => r / REPS_PER_EXERCISE * 100),
+  };
+}
+
+function csvCell(s) { return /[;"\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+
+function buildCsv(t) {
+  const s = stats(t);
+  const lines = [
+    "Teilnehmer;" + csvCell(state.name || "-"),
+    "Datum;Challenge-Tag;Liegestütze;Situps;Kniebeugen;Wiederholungen;Vollständig",
+  ];
+  for (let n = 1; n <= DAYS; n++) {
+    const d = addDays(START, n - 1);
+    if (d > t) break;
+    const v = EXERCISES.map((_, i) => isDone(d, i) ? 1 : 0);
+    const reps = v.reduce((a, x) => a + x * n, 0);
+    const full = v.every(x => x === 1);
+    lines.push([fmtDate(d), n, ...v, reps, full ? "ja" : "nein"].join(";"));
+  }
+  lines.push("");
+  lines.push("Zusammenfassung");
+  EXERCISES.forEach((ex, i) => lines.push([ex, s.reps[i], fmtPct(s.pctEx[i])].join(";")));
+  lines.push(["Gesamt", s.total, fmtPct(s.pct)].join(";"));
+  lines.push(["Vollständige Tage", s.full].join(";"));
+  return "\uFEFF" + lines.join("\r\n");
+}
+// ===== LOGIC END =====
+
+// ===== UI =====
+const $ = id => document.getElementById(id);
+const MONTHS_DE = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
+let todayShown = START;
+let lastRendered = null;
+let scrolled = false;
+
+function mondayOf(d) { return addDays(d, -((d.getDay() + 6) % 7)); }
+
+function renderAll() {
+  const t = startOfDay(new Date());
+  const locked = isLocked(t);
+  lastRendered = ymd(t);
+  document.body.classList.toggle("locked", locked);
+  const s = stats(t);
+
+  if (locked) $("status").textContent = "Startet am " + fmtDate(START);
+  else if (dayNumber(t) > DAYS) $("status").textContent = "Challenge abgeschlossen";
+  else $("status").textContent = "Tag " + dayNumber(t) + " von " + DAYS;
+
+  $("overviewTitle").textContent = "Gesamt: " + fmtPct(s.pct);
+  $("overviewSub").textContent = s.full + " vollständige Tage · zum Aufklappen tippen";
+  $("overviewBar").style.width = Math.min(100, s.pct) + "%";
+  $("exRows").innerHTML = EXERCISES.map((ex, i) =>
+    `<div class="ex"><div class="ex-head"><span>${ex}</span><span>${fmtNum(s.reps[i])} von ${fmtNum(REPS_PER_EXERCISE)} (${fmtPct(s.pctEx[i])})</span></div>` +
+    `<div class="bar"><div class="fill" style="width:${Math.min(100, s.pctEx[i])}%"></div></div></div>`
+  ).join("") + `<p class="muted small">Vollständige Tage: ${s.full}</p>`;
+
+  todayShown = locked ? START : (dayNumber(t) > DAYS ? END : t);
+  const n = dayNumber(todayShown);
+  const editable = isEditable(todayShown, t);
+  $("todayDay").textContent = locked
+    ? "Ab dem " + fmtDate(START) + " kannst du abhaken."
+    : (dayNumber(t) > DAYS ? "Challenge abgeschlossen" : "Tag " + n + " · " + fmtDate(todayShown));
+  $("todayRows").innerHTML = EXERCISES.map((ex, i) =>
+    `<label class="row${editable ? "" : " dis"}"><input type="checkbox" data-i="${i}"` +
+    `${isDone(todayShown, i) ? " checked" : ""}${editable ? "" : " disabled"}>` +
+    `<span>${ex}: <b>${n}</b></span></label>`
+  ).join("");
+
+  EXERCISES.forEach((_, i) => renderHeat(i, t));
+  if (!scrolled) { scrolled = true; requestAnimationFrame(scrollToToday); }
+}
+
+function renderHeat(i, t) {
+  const first = mondayOf(START);
+  const lastMon = mondayOf(END);
+  const weeks = Math.round((utcDay(lastMon) - utcDay(first)) / 7) + 1;
+  const width = weeks * 15 + "px";
+  let mh = "", lastLeft = -999, gh = "";
+  for (let w = 0; w < weeks; w++) {
+    const left = w * 15;
+    const thu = addDays(first, w * 7 + 3);
+    if (thu.getDate() <= 7 && thu >= START && thu <= END && left - lastLeft >= 45) {
+      mh += `<span style="left:${left}px">${MONTHS_DE[thu.getMonth()]}</span>`;
+      lastLeft = left;
+    }
+    for (let r = 0; r < 7; r++) {
+      const d = addDays(first, w * 7 + r);
+      let cls = "cell", attr = "";
+      if (d < START || d > END) cls += " out";
+      else if (d > t) cls += " fut";
+      else { cls += isDone(d, i) ? " done" : " empty"; attr = ` data-d="${ymd(d)}"`; }
+      gh += `<div class="${cls}"${attr} title="${fmtDate(d)}"></div>`;
+    }
+  }
+  $("months" + i).style.width = width;
+  $("grid" + i).style.width = width;
+  $("months" + i).innerHTML = mh;
+  $("grid" + i).innerHTML = gh;
+}
+
+function scrollToToday() {
+  const t = startOfDay(new Date());
+  const col = Math.max(0, Math.floor((utcDay(t) - utcDay(mondayOf(START))) / 7));
+  document.querySelectorAll(".scroll").forEach(w => {
+    w.scrollLeft = Math.max(0, col * 15 - w.clientWidth / 2);
+  });
+}
+
+function download(filename, content, type) {
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function exportCsv() {
+  const t = startOfDay(new Date());
+  const csv = buildCsv(t);
+  const base = (state.name.trim() || "Teilnehmer").replace(/[^\p{L}\p{N}_-]+/gu, "_");
+  const filename = `Challenge365_${base}_${ymd(t)}.csv`;
+  const file = new File([csv], filename, { type: "text/csv" });
+  // iOS: Teilen-Menü (z. B. „In Dateien sichern“); sonst normaler Download
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: filename }); return; }
+    catch (e) { if (e.name === "AbortError") return; }
+  }
+  download(filename, csv, "text/csv;charset=utf-8");
+}
+
+function backup() {
+  const t = startOfDay(new Date());
+  const data = JSON.stringify({ app: "challenge365-web", version: 1, name: state.name, done: state.done }, null, 2);
+  download(`Challenge365_Backup_${ymd(t)}.json`, data, "application/json");
+}
+
+function checkDate() {
+  if (ymd(startOfDay(new Date())) !== lastRendered) renderAll();
+}
+
+// Events
+$("name").addEventListener("input", e => { state.name = e.target.value; saveState(); });
+$("todayRows").addEventListener("change", e => {
+  if (!(e.target instanceof HTMLInputElement)) return;
+  setDone(todayShown, Number(e.target.dataset.i), e.target.checked);
+  renderAll();
+});
+EXERCISES.forEach((_, i) => {
+  $("grid" + i).addEventListener("click", e => {
+    const c = e.target.closest("[data-d]");
+    if (!c) return;
+    const d = parseYmd(c.dataset.d);
+    setDone(d, i, !isDone(d, i));
+    renderAll();
+  });
+});
+$("btnCsv").addEventListener("click", exportCsv);
+$("btnBackup").addEventListener("click", backup);
+$("btnImport").addEventListener("click", () => $("importFile").click());
+$("importFile").addEventListener("change", async e => {
+  const f = e.target.files[0];
+  e.target.value = "";
+  if (!f) return;
+  try {
+    const data = JSON.parse(await f.text());
+    if (!data || !data.done || typeof data.done !== "object") throw new Error("format");
+    if (!confirm("Die aktuellen Daten werden durch das Backup ersetzt. Fortfahren?")) return;
+    const done = {};
+    for (const [k, v] of Object.entries(data.done)) {
+      if (v === true && /^\d{4}-\d{2}-\d{2}\|[0-2]$/.test(k)) done[k] = true;
+    }
+    state = { name: typeof data.name === "string" ? data.name : "", done };
+    saveState();
+    $("name").value = state.name;
+    renderAll();
+    alert("Backup geladen.");
+  } catch (err) {
+    alert("Die Datei ist kein gültiges Backup.");
+  }
+});
+document.addEventListener("visibilitychange", () => { if (!document.hidden) checkDate(); });
+setInterval(checkDate, 60000);
+
+$("name").value = state.name;
+renderAll();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+</script>
+</body>
+</html>
